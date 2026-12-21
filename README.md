@@ -146,7 +146,7 @@ tar --exclude=./out --exclude='*.bak*' -I "zstd -T0 -19" \
 - **@AMPKOP**：整理 Adreno `V@0805.0.1` 驱动栈（酷安原帖：https://www.coolapk.com/feed/73494924?s=MDQzMGY3ODAxYTBjODljZzZhOWNkNTFhega1661 ）
 - **内核 / Root / 刷写底座**：KernelSU（`tiann/KernelSU`）、BakaSU（`Baka-SU/BakaSU`）、SUSFS（`simonpunk/susfs4ksu`，`v1.5.5`）、AnyKernel3（`osm0sis/AnyKernel3`）
 - **设备与内核参考**：`Inkypen79/kernel_xiaomi_odin`、Boeffla Wakelock Blocker（`andip71/boeffla_wl_blocker`）
-- **模块 / Zygisk / 策略参考**：Zygisk Next（`Dr-TSNG` / `5ec1cff` / LSPosed）、`topjohnwu/zygisk-module-sample`（`zygisk.hpp`，CC0-1.0）、ACC（`VR-25/acc`）、`barsikus007/ksu-webui-module-template`、`UAD-ng`（`@0x192` & contributors），以及 `kino516/HyperPower`、`mhmithu/Smart-Bypass-Charging`、`Eynnzerr/TelemetryCleaner`、`mi-thermal-crypt`、`ReChronoRain/HyperCeiler`（均仅作思路参考，未复制第三方源码）
+- **模块 / Zygisk / 策略参考**：Zygisk Next（`Dr-TSNG` / `5ec1cff` / LSPosed）、`topjohnwu/zygisk-module-sample`（`zygisk.hpp`，CC0-1.0）、ACC（`VR-25/acc`）、`barsikus007/ksu-webui-module-template`、`UAD-ng`（`@0x192` & contributors），以及 `kino516/HyperPower`、`mhmithu/Smart-Bypass-Charging`、`Eynnzerr/TelemetryCleaner`、`mi-thermal-crypt`、`ReChronoRain/HyperCeiler`
 
 ---
 
