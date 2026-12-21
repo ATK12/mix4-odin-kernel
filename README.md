@@ -128,9 +128,9 @@ tar --exclude=./out --exclude='*.bak*' -I "zstd -T0 -19" \
 
 ## 五、AK3 刷入与回滚
 
-1. 在 TWRP / OrangeFox 或支持 AnyKernel3 的环境下直刷 `Project_Odin_Kernel_MIX4_5.4.233_AK3.zip`（脚本只校验 `odin` 并仅改写当前槽位 `boot`）。
-2. 若压缩包内带 `module/odin_unified_module.zip`，脚本会优先调用 `ksud` / `magisk` 自动安装；加密 recovery 未挂载 `/data/adb` 时，开机后在管理器手动安装即可。
-3. 回滚：刷回对应版本的原厂 `boot.img`（MIUI 14 `V14.0.8.0.TKMCNXM`），并在管理器里移除 `odin_unified`。
+1. **完整安装顺序**（配套本地官改包时）：第一步先线刷官改 `.tgz` 包（严禁回锁 BL）→ 开机装好 KernelSU 与 Zygisk Next → 第二步在 TWRP / OrangeFox 或支持 AnyKernel3 的环境下刷入 `Project_Odin_Kernel_MIX4_5.4.233_AK3_OSS.zip`（或本地完整版 AK3）。脚本只校验 `odin`、改写当前槽位 `boot`，并优先调用 `ksud` / `magisk` 自动安装内置 `odin_unified_module.zip`；加密 recovery 未挂载 `/data/adb` 时，开机后在管理器手动补装即可。
+2. **仅升级内核 / 模块**：已有官改底包时跳过第一步，直接刷 AK3 即可。
+3. **回滚**：刷回对应版本的原厂 `boot.img`（MIUI 14 `V14.0.8.0.TKMCNXM`），并在管理器里移除 `odin_unified`。
 
 ---
 
@@ -141,7 +141,16 @@ tar --exclude=./out --exclude='*.bak*' -I "zstd -T0 -19" \
 
 ---
 
-## 七、开源许可与免责声明
+## 七、鸣谢
+
+- **@AMPKOP**：整理 Adreno `V@0805.0.1` 驱动栈（酷安原帖：https://www.coolapk.com/feed/73494924?s=MDQzMGY3ODAxYTBjODljZzZhOWNkNTFhega1661 ）
+- **内核 / Root / 刷写底座**：KernelSU（`tiann/KernelSU`）、BakaSU（`Baka-SU/BakaSU`）、SUSFS（`simonpunk/susfs4ksu`，`v1.5.5`）、AnyKernel3（`osm0sis/AnyKernel3`）
+- **设备与内核参考**：`Inkypen79/kernel_xiaomi_odin`、Boeffla Wakelock Blocker（`andip71/boeffla_wl_blocker`）
+- **模块 / Zygisk / 策略参考**：Zygisk Next（`Dr-TSNG` / `5ec1cff` / LSPosed）、`topjohnwu/zygisk-module-sample`（`zygisk.hpp`，CC0-1.0）、ACC（`VR-25/acc`）、`barsikus007/ksu-webui-module-template`、`UAD-ng`（`@0x192` & contributors），以及 `kino516/HyperPower`、`mhmithu/Smart-Bypass-Charging`、`Eynnzerr/TelemetryCleaner`、`mi-thermal-crypt`、`ReChronoRain/HyperCeiler`（均仅作思路参考，未复制第三方源码）
+
+---
+
+## 八、开源许可与免责声明
 
 - 内核代码与 `odin_patch/` 遵循 **GPL-2.0-only**。
 - `ak3/odin_unified_module/` 内的自研脚本、CLI、WebUI 与后处理源码遵循 **GPL-3.0-or-later**（第三方组件如 AnyKernel3、KernelSU/BakaSU、SUSFS、Zygisk API 遵循各自原始许可）。
