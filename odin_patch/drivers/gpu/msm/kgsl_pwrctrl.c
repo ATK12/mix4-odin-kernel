@@ -12,6 +12,7 @@
 #include <linux/slab.h>
 #include <linux/thermal.h>
 
+#include <linux/odin_tune.h>
 #include "kgsl_device.h"
 #include "kgsl_bus.h"
 #include "kgsl_pwrscale.h"
@@ -21,6 +22,28 @@
 #define UPDATE_BUSY_VAL		1000000
 
 #define KGSL_MAX_BUSLEVELS	20
+
+/* Stage C.1: Apex GPU knob (bus_split = 0) with save/restore.  Never
+ * changes any struct layout; only the existing bool is switched while
+ * Apex is active and put back verbatim on exit. */
+static bool odin_gpu_bus_saved;
+static bool odin_gpu_bus_orig;
+
+static void odin_gpu_apex_apply(struct kgsl_device *device)
+{
+	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
+
+	if (odin_tune_apex()) {
+		if (!odin_gpu_bus_saved) {
+			odin_gpu_bus_orig = pwr->bus_control;
+			odin_gpu_bus_saved = true;
+		}
+		pwr->bus_control = false;
+	} else if (odin_gpu_bus_saved) {
+		pwr->bus_control = odin_gpu_bus_orig;
+		odin_gpu_bus_saved = false;
+	}
+}
 
 /* Order deeply matters here because reasons. New entries go on the end */
 static const char * const clocks[] = {
@@ -170,6 +193,8 @@ void kgsl_pwrctrl_pwrlevel_change(struct kgsl_device *device,
 	struct kgsl_pwrlevel *pwrlevel;
 	unsigned int old_level = pwr->active_pwrlevel;
 
+	odin_gpu_apex_apply(device);
+
 	new_level = kgsl_pwrctrl_adjust_pwrlevel(device, new_level);
 
 	kgsl_pwrscale_update_stats(device);
@@ -200,6 +225,7 @@ void kgsl_pwrctrl_pwrlevel_change(struct kgsl_device *device,
 	/* Change register settings if any  BEFORE pwrlevel change*/
 	kgsl_pwrctrl_pwrlevel_change_settings(device, 0);
 	device->ftbl->gpu_clock_set(device, pwr->active_pwrlevel);
+	odin_tune_notify_gpu_hz(pwrlevel->gpu_freq);
 	_isense_clk_set_rate(pwr, pwr->active_pwrlevel);
 
 	/*
@@ -750,10 +776,52 @@ static ssize_t bus_split_store(struct device *dev,
 		return ret;
 
 	mutex_lock(&device->mutex);
-	device->pwrctrl.bus_control = val ? true : false;
+	if (odin_tune_apex()) {
+		if (!odin_gpu_bus_saved) {
+			odin_gpu_bus_orig = device->pwrctrl.bus_control;
+			odin_gpu_bus_saved = true;
+		}
+		device->pwrctrl.bus_control = false;
+	} else {
+		odin_gpu_apex_apply(device);
+		device->pwrctrl.bus_control = val ? true : false;
+	}
 	mutex_unlock(&device->mutex);
 
 	return count;
+}
+
+/*
+ * Project Odin #16 — Adreno 660 power-level bias.
+ *
+ * The A6xx power levels are 0..N in *descending* frequency order (0 is the
+ * highest clock, see the pwrlevels table in adreno_a6xx.c).  Raising the
+ * index means dropping clocks.
+ *
+ * Light/mid GPU workloads on this part jitter because the gpu governor hops
+ * between napping and the wake-up level chosen by default_pwrlevel.  We do not
+ * touch the OPP table or the thermal constraints (Red Line 5): we only bias
+ * the *starting* level after a wake-up, which is purely a governor hint.
+ *
+ *   powersave   -> wake at a lower level (higher clock index) so a short
+ *                  burst does not immediately climb to the top bin
+ *   balanced    -> stock behaviour
+ *   performance -> wake at level 0 so a burst starts at full clock
+ */
+static unsigned int odin_kgsl_level_bias(unsigned int level, unsigned int floor_idx)
+{
+	u32 profile = odin_tune_profile();
+
+	if (odin_tune_apex())
+		return 0;                        /* Apex: wake at the top bin */
+	if (profile == ODIN_PROFILE_PERFORMANCE)
+		return 0;                        /* wake straight to the top bin */
+	if (profile == ODIN_PROFILE_POWERSAVE) {
+		unsigned int n = level + 1U;
+
+		return (n > floor_idx) ? floor_idx : n;
+	}
+	return level;                            /* balanced: unchanged */
 }
 
 static ssize_t default_pwrlevel_show(struct device *dev,
@@ -1196,6 +1264,8 @@ static void kgsl_pwrctrl_clk(struct kgsl_device *device, int state,
 					clk_unprepare(pwr->grp_clks[i]);
 				device->ftbl->gpu_clock_set(device,
 						pwr->num_pwrlevels - 1);
+				odin_tune_notify_gpu_hz(
+					pwr->pwrlevels[pwr->num_pwrlevels - 1].gpu_freq);
 				_isense_clk_set_rate(pwr,
 					pwr->num_pwrlevels - 1);
 			}
@@ -1209,6 +1279,8 @@ static void kgsl_pwrctrl_clk(struct kgsl_device *device, int state,
 			if ((pwr->pwrlevels[0].gpu_freq > 0)) {
 				device->ftbl->gpu_clock_set(device,
 						pwr->num_pwrlevels - 1);
+				odin_tune_notify_gpu_hz(
+					pwr->pwrlevels[pwr->num_pwrlevels - 1].gpu_freq);
 				_isense_clk_set_rate(pwr,
 					pwr->num_pwrlevels - 1);
 			}
@@ -1219,6 +1291,8 @@ static void kgsl_pwrctrl_clk(struct kgsl_device *device, int state,
 			if (pwr->pwrlevels[0].gpu_freq > 0) {
 				device->ftbl->gpu_clock_set(device,
 						pwr->active_pwrlevel);
+				odin_tune_notify_gpu_hz(
+					pwr->pwrlevels[pwr->active_pwrlevel].gpu_freq);
 				_isense_clk_set_rate(pwr,
 					pwr->active_pwrlevel);
 			}
@@ -1747,6 +1821,8 @@ static int _wake(struct kgsl_device *device)
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 	int status = 0;
 
+	odin_gpu_apex_apply(device);
+
 	switch (device->state) {
 	case KGSL_STATE_SUSPEND:
 		complete_all(&device->hwaccess_gate);
@@ -2042,8 +2118,14 @@ int kgsl_active_count_wait(struct kgsl_device *device, int count,
 int kgsl_pwrctrl_set_default_gpu_pwrlevel(struct kgsl_device *device)
 {
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
-	unsigned int new_level = pwr->default_pwrlevel;
+	/* Project Odin #16: bias the wake-up level by profile. */
+	unsigned int new_level = odin_kgsl_level_bias(
+		pwr->default_pwrlevel, pwr->min_pwrlevel);
+
 	unsigned int old_level = pwr->active_pwrlevel;
+	int ret;
+
+	odin_gpu_apex_apply(device);
 
 	/*
 	 * Update the level according to any thermal,
@@ -2055,7 +2137,10 @@ int kgsl_pwrctrl_set_default_gpu_pwrlevel(struct kgsl_device *device)
 	pwr->previous_pwrlevel = old_level;
 
 	/* Request adjusted DCVS level */
-	return device->ftbl->gpu_clock_set(device, pwr->active_pwrlevel);
+	ret = device->ftbl->gpu_clock_set(device, pwr->active_pwrlevel);
+	odin_tune_notify_gpu_hz(
+		pwr->pwrlevels[pwr->active_pwrlevel].gpu_freq);
+	return ret;
 }
 
 int kgsl_gpu_num_freqs(void)

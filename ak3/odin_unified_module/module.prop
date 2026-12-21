@@ -1,0 +1,6 @@
+id=odin_unified
+name=Project Odin Unified (MIX4 / MIX FOLD4-cam)
+version=v1.1.0-stageC-apex
+versionCode=110
+author=Project Odin
+description=Zero-mount single module: -nostdlib odin_cli + 4-domain OLED #000000 Bento WebUI + Stage C.1 AnTuTu V12/Geekbench 7 RAM-only Benchmark Apex engine, on-demand Leica postproc/AWB batch tools, and a strict 3-process Zygisk Next bridge (com.android.camera / com.miui.home / com.android.systemui only; every other process 100% dlclose). All static assets (GPU 0805 driver, thermal/ART/Wi-Fi/Leica LUTs, kernel tuning) live in EROFS/kernel — this module mounts NOTHING (system/vendor/product/odm absent).

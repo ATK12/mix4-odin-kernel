@@ -69,7 +69,17 @@ obj-$(CONFIG_HISI_HIKEY_USB)	+= hisi_hikey_usb.o
 obj-y                           += perf_helper.o
 obj-$(CONFIG_GPIO_TESTING_MODE)	+= gpio-testing-mode.o
 obj-$(CONFIG_MI_HARDWARE_ID)    += hwid.o
+# ODIN_BUILTIN_DISP: mi_disp_* 将由内置的 msm_drm 提供（原模块方案下才需要这份副本）
 obj-y += mi_disp_notifier.o
 obj-y += bootkmsg.o
-obj-y += probe_uv.o
+# ODIN_V107_CLEAN: removed probe_uv.o (60s/300s unclocked 0x18590000 MMIO hang)
 obj-y += odin_mode.o
+CFLAGS_odin_elog.o += -DODIN_ELOG_OFF
+obj-y += odin_elog.o
+CFLAGS_odin_stage.o += -DODIN_STAGE_OFF
+obj-y += odin_stage.o		# ODIN-STAGE
+obj-y += mi_private.o
+obj-y += odin_screen.o		# ODIN-SCREEN (滚屏启动日志 / REPORT_37 白名单A)
+obj-$(CONFIG_MIEV)		+= miev.o	# D3PORT:miev
+obj-$(CONFIG_ODIN_CTRL)		+= odin_ctrl.o
+obj-$(CONFIG_ODIN_CTRL)		+= odin_tune.o

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Odin Control</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M12 7v10M7.5 9.5l9 5M16.5 9.5l-9 5"/></svg>
+      <span>Odin Control</span>
+    </div>
+    <span id="msg" class="msg" aria-live="polite"></span>
+    <span id="cfgBad" class="warn tiny off">配置曾因启动失败回退 <button type="button" class="pill" id="cfgBadClear">清除</button></span>
+    <span id="dot" class="dot"></span>
+  </header>
+
+  <section class="hero card">
+    <div class="seg" id="seg" role="tablist" aria-label="性能档位">
+      <span class="thumb" id="thumb" aria-hidden="true"></span>
+      <button type="button" data-p="0" role="tab" aria-selected="false">省电</button>
+      <button type="button" data-p="1" role="tab" aria-selected="true">均衡</button>
+      <button type="button" data-p="2" role="tab" aria-selected="false">性能</button>
+    </div>
+    <ul class="quick">
+      <li><i>结温</i><b id="qTherm">–</b></li>
+      <li><i>电池</i><b id="qBatt">–</b></li>
+      <li><i>DCIR</i><b id="qDcir">–</b></li>
+      <li><i>UFS</i><b id="qUfs">–</b></li>
+    </ul>
+  </section>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="详情栏">
+    <button type="button" class="on" data-t="0" role="tab" aria-selected="true">性能</button>
+    <button type="button" data-t="1" role="tab" aria-selected="false">电源</button>
+    <button type="button" data-t="2" role="tab" aria-selected="false">系统</button>
+    <button type="button" data-t="3" role="tab" aria-selected="false">净化</button>
+  </nav>
+
+  <section class="panel on" data-panel="0">
+    <div class="card">
+      <h2>频率</h2>
+      <dl>
+        <div data-l="CPU 0"><dd id="cpu0">–</dd></div>
+        <div data-l="CPU 4"><dd id="cpu4">–</dd></div>
+        <div data-l="CPU 7"><dd id="cpu7">–</dd></div>
+        <div data-l="GPU"><dd id="gpu">–</dd></div>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>限制掩码</h2>
+      <dl>
+        <div data-l="clamps"><dd id="clamps">–</dd></div>
+        <div data-l="电池温控"><dd id="thermMc">–</dd></div>
+        <div data-l="唤醒锁"><dd id="wakelock">–</dd></div>
+      </dl>
+      <button type="button" class="pill" id="pillPerfd">底频钳位</button>
+      <button type="button" class="pill" id="pillZram">ZRAM 不回写</button>
+      <button type="button" class="pill" id="pillLz4">ZRAM 锁 lz4</button>
+      <button type="button" class="pill" id="pillBwmon">BWMON 收紧</button>
+      <button type="button" class="pill" id="pillWake">唤醒锁过滤</button>
+      <button type="button" class="pill" id="pill120">亮屏锁120Hz</button>
+      <button type="button" class="pill" id="pillCup">CUP护屏HBM</button>
+    </div>
+    <div class="card">
+      <h2>跑分极限准备（V12 / GB7 Apex）</h2>
+      <dl>
+        <div data-l="状态"><dd id="apexState">待命</dd></div>
+      </dl>
+      <div class="ctl">
+        <button type="button" class="pill" id="apexBtn">开启极限准备</button>
+      </div>
+      <p class="tiny">纯内存态：sync + compact_memory、X1/L3/DDR/GPU/UFS 满血释放；切回省电/均衡档或重启自动复原日常动画与低温保护。</p>
+    </div>
+    <div class="card">
+      <h2>GPU 驱动 / Vulkan / OpenCL</h2>
+      <dl>
+        <div data-l="GPU 驱动"><dd id="gpuVer">–</dd></div>
+        <div data-l="Vulkan"><dd id="vkStat">–</dd></div>
+        <div data-l="OpenCL"><dd id="oclStat">–</dd></div>
+      </dl>
+      <div class="ctl">
+        <button type="button" class="pill" id="shaderBtn">重建着色器缓存</button>
+        <button type="button" class="pill" id="coreUiBtn">核心 UI speed 编译</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="1">
+    <div class="card">
+      <h2>充电</h2>
+      <dl>
+        <div data-l="旁路"><dd id="bypass">–</dd></div>
+        <div data-l="上限"><dd id="charge">–</dd></div>
+        <div data-l="快充"><dd id="watt">–</dd></div>
+        <div data-l="电压"><dd id="battUv">–</dd></div>
+        <div data-l="电流"><dd id="battUa">–</dd></div>
+        <div data-l="容量"><dd id="battCap">–</dd></div>
+      </dl>
+      <div class="ctl">
+        <button type="button" class="pill" id="pillBypass">真旁路（停充保供·仅本次会话）</button>
+      </div>
+      <div class="ctl">
+        <button type="button" class="pill" data-cl="60">60%</button>
+        <button type="button" class="pill" data-cl="80">80%</button>
+        <button type="button" class="pill" data-cl="90">90%</button>
+        <button type="button" class="pill" data-cl="100">100%</button>
+        <button type="button" class="pill" data-wt="33">33W</button>
+        <button type="button" class="pill" data-wt="50">50W</button>
+        <button type="button" class="pill" data-wt="67">67W</button>
+        <button type="button" class="pill" data-wt="120">120W</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>电池</h2>
+      <dl>
+        <div data-l="FCC"><dd id="fcc">–</dd></div>
+        <div data-l="DCIR"><dd id="dcir">–</dd></div>
+        <div data-l="TTL"><dd id="ttl">–</dd></div>
+        <div data-l="温度"><dd id="battTemp">–</dd></div>
+        <div data-l="设计容量"><dd id="designMah">–</dd></div>
+        <div data-l="校准状态"><dd id="learnDone">–</dd></div>
+      </dl>
+      <p id="battMode" class="tiny">–</p>
+      <p id="battDiag" class="tiny">–</p>
+      <p class="tiny">关掉 WebUI 后内核学习与后台电流钳位仍运行；充满后打开一次本页即自动落盘校准文件</p>
+      <div class="ctl">
+        <input type="number" id="ttlIn" min="200" max="3000" step="100" value="1000" aria-label="TTL 毫秒">
+        <button type="button" class="pill" id="ttlSave">TTL ms</button>
+      </div>
+      <div class="ctl">
+        <input type="number" id="designIn" min="0" max="100000" step="100" value="0" aria-label="额定等效设计容量 mAh">
+        <button type="button" class="pill" id="designSave">design mAh</button>
+        <button type="button" class="pill" id="autoBypassBtn">学习完成自动真旁路</button>
+      </div>
+      <p id="battWarn" class="warn tiny off">建议温和快充</p>
+      <div class="ctl">
+        <button type="button" class="pill" data-chem="0">LCO</button>
+        <button type="button" class="pill" data-chem="1">Si-C</button>
+        <button type="button" class="pill" data-chem="2">老旧</button>
+        <button type="button" class="pill" id="btLearn">学习容量</button>
+        <button type="button" class="pill" id="btReset">恢复原厂</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="2">
+    <div class="card">
+      <h2>存储与内存</h2>
+      <dl>
+        <div data-l="zram"><dd id="zram">–</dd></div>
+        <div data-l="extm"><dd id="extm">–</dd></div>
+        <div data-l="f2fs gc"><dd id="f2fs">–</dd></div>
+        <div data-l="UFS A/B"><dd id="ufsAb">–</dd></div>
+        <div data-l="UFS EOL"><dd id="ufsEol">–</dd></div>
+      </dl>
+      <div class="ctl">
+        <button type="button" class="pill" data-gc="0">GC 0</button>
+        <button type="button" class="pill" data-gc="1">GC 1</button>
+        <button type="button" class="pill" data-gc="2">GC 2</button>
+        <button type="button" class="pill" data-gc="3">GC 3</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>校准备份（JSON）</h2>
+      <p class="tiny">导出/导入 batt_cal.conf 与 awb_cal.conf。导入后立即写入并同步内核生效。</p>
+      <textarea id="calBox" rows="3" style="width:100%" spellcheck="false" placeholder='{"batt_cal":"...","awb_cal":"..."}'></textarea>
+      <div class="ctl">
+        <button type="button" class="pill" id="calExport">导出</button>
+        <button type="button" class="pill" id="calImport">导入</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>ABI</h2>
+      <dl>
+        <div data-l="版本"><dd id="abi">–</dd></div>
+        <div data-l="刷新"><dd id="beat">–</dd></div>
+      </dl>
+      <div class="ctl">
+        <input id="dexPkg" placeholder="com.example.app" aria-label="应用包名" autocomplete="off" spellcheck="false">
+        <button type="button" class="pill" id="dexBtn">编译</button>
+        <button type="button" class="pill" id="vkGl">SkiaGL</button>
+        <button type="button" class="pill" id="vkVk">SkiaVK</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="3">
+    <div class="card">
+      <h2>休眠净化与熔断</h2>
+      <dl>
+        <div data-l="唤醒锁"><dd id="wakelock2">–</dd></div>
+        <div data-l="充电/BMS 白名单"><dd>battery / usb / a600000.ssusb / pmic_glink ×3（硬保护，永不屏蔽）</dd></div>
+        <div data-l="熔断降级"><dd id="cfgBad2">–</dd></div>
+      </dl>
+      <p class="tiny">配置曾因启动失败回退时，顶部横幅一键清除；boot_fail_cnt 见状态。</p>
+      <button type="button" class="pill" id="pillWake2">唤醒锁过滤开关</button>
+    </div>
+    <div class="card">
+      <h2>致谢</h2>
+      <p class="tiny">BakaSU/KernelSU · SUSFS · Zygisk Next · AOSP/Qualcomm GKI · Project Odin 自研。静态资产全部沉入 EROFS/内核，本模块零挂载。</p>
+    </div>
+  </section>
+
+  <details class="about card">
+    <summary>关于与致谢</summary>
+    <p>Project Odin · Stage 3 Batch 4 · Xiaomi MIX 4 (odin)</p>
+    <p class="tiny">BakaSU/KernelSU · SUSFS · Inkypen79 · boeffla_wl_blocker · VR-25/acc · UAD-ng · ksu-webui-module-template · AnyKernel3；内核通道为私有 supercall，不创建任何 sysfs、proc、dev 内核节点。</p>
+  </details>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>

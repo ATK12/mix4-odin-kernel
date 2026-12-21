@@ -1,0 +1,43 @@
+# Local build / temp
+work/
+out/
+out-artifacts/
+ccache-bin/
+*.log
+*.tmp
+*.swp
+*~
+__pycache__/
+*.pyc
+
+# Patch / backup artifacts
+*.orig
+*.rej
+*.bak
+*.bak*
+
+# Images, archives, fastboot ROMs & prebuilt binaries
+*.img
+*.zip
+*.tar.zst
+*.tar.gz
+*.tar.xz
+*.tgz
+*.so
+*.apk
+*.ko
+*.elf
+
+# Keys, certs, tokens & proprietary assets
+*.pem
+*.key
+*.p12
+*.jks
+keybox.xml
+donor_camera/
+hyperos_anim*/
+etc/leica_lut/*.png
+ak3/odin_unified_module/etc/leica_lut/*.png
+ak3/odin_unified_module/bin/odin_cli
+ak3/odin_unified_module/bin/odin_leica_postproc
+ak3/odin_unified_module/zygisk/

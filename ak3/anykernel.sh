@@ -1,10 +1,12 @@
 ### AnyKernel3 Ramdisk Mod Script
 ## osm0sis @ xda-developers
-### MIX4 ODIN FULL PACK - by ATK12
+### Xiaomi MIX 4 (odin) — Project Odin 5.4.233 #151 — Packaged by atk12
 
+### AnyKernel setup
 properties() { '
-kernel.string=Mi MIX4 (odin) v50 双档内核 + 144Hz + GPU双档降压 + seccomp真过滤 + Adreno V@0805.0.1 双轨驱动 完整包
-do.devicecheck=0
+kernel.string=Mi MIX4 (odin) Project Odin 5.4.233 #151 + Unified Module by atk12
+do.devicecheck=1
+device.name1=odin
 do.modules=0
 do.systemless=1
 do.cleanup=1
@@ -26,12 +28,10 @@ PATCH_VBMETA_FLAG=auto;
 
 ui_print " ";
 ui_print "***********************************************";
-ui_print "  Mi MIX4 (odin) 完整内核包";
-ui_print "  内核: v50 均衡/省电双档 (kgsl2023 + 608解锁)";
-ui_print "  GPU : 驱动 V@0805.0.1 双轨 + 每档降压两档";
-ui_print "  seccomp: 授权App保留真实filter(仅放行reboot)";
-ui_print "  144Hz / RF省电 / 档位模块 全集成";
-ui_print "  Author: ATK12";
+ui_print "  Mi MIX4 (odin) - Project Odin 5.4.233 #151";
+ui_print "  Base: MIUI 14 V14.0.8.0.TKMCNXM (Android 13)";
+ui_print "  ODIN_CTRL supercall + Unified Module";
+ui_print "  Packaged by atk12";
 ui_print "***********************************************";
 ui_print " ";
 
@@ -39,65 +39,45 @@ ui_print " ";
 dump_boot;
 write_boot;
 
-## Flash DTBO (current device dtbo)
-ui_print " ";
-ui_print "Flashing DTBO...";
-DTBO_BLOCK=/dev/block/bootdevice/by-name/dtbo;
-if [ -b "$DTBO_BLOCK" ]; then
-  dd if=$home/dtbo.img of="$DTBO_BLOCK" 2>/dev/null;
-  ui_print "DTBO flashed OK.";
-else
-  ui_print "WARNING: dtbo partition not found, skipping.";
-fi
+### Bundled Odin Unified Module (zero-mount single module)
+MODZIP="$AKHOME/module/odin_unified_module.zip";
+if [ -f "$MODZIP" ]; then
+  ui_print " ";
+  ui_print "- Installing Odin Unified Module...";
+  if [ -x /data/adb/ksu/bin/ksud ]; then
+    /data/adb/ksu/bin/ksud module install "$MODZIP" && \
+      ui_print "- Odin Unified Module installed via KernelSU" || \
+      ui_print "! ksud module install failed; please install odin_unified_module.zip manually";
+  elif [ -x /data/adb/magisk/magisk ]; then
+    /data/adb/magisk/magisk --install-module "$MODZIP" && \
+      ui_print "- Odin Unified Module installed via Magisk" || \
+      ui_print "! magisk module install failed; please install odin_unified_module.zip manually";
+  elif command -v magisk >/dev/null 2>&1; then
+    magisk --install-module "$MODZIP" && \
+      ui_print "- Odin Unified Module installed via Magisk" || \
+      ui_print "! magisk module install failed; please install odin_unified_module.zip manually";
+  elif [ -d /data/adb/modules ]; then
+    MODDST=/data/adb/modules/odin_unified;
+    rm -rf "$MODDST";
+    mkdir -p "$MODDST" /data/adb/odin_ctrl;
+    chmod 0700 /data/adb/odin_ctrl;
+    chown 0:0 /data/adb/odin_ctrl;
+    "$BIN/busybox" unzip -oq "$MODZIP" -d "$MODDST";
+    chmod 0755 "$MODDST/bin/odin_cli" "$MODDST/bin/odin_leica_postproc" \
+      "$MODDST/bin/odin_leica_batch.sh" "$MODDST/bin/odin_bench_apex.sh" \
+      "$MODDST/post-fs-data.sh" "$MODDST/service.sh" "$MODDST/customize.sh" 2>/dev/null;
+    chown -R 0:0 "$MODDST" 2>/dev/null;
+    chcon -R u:object_r:system_file:s0 "$MODDST" 2>/dev/null;
+    for old in odin_ctrl odin_17u_bridge odin_leica; do
+      [ -d "/data/adb/modules/$old" ] && touch "/data/adb/modules/$old/remove" 2>/dev/null;
+    done;
+    ui_print "- Odin Unified Module extracted to $MODDST";
+  else
+    ui_print "! /data/adb not mounted (encrypted recovery); kernel OK.";
+    ui_print "! Please install odin_unified_module.zip after boot.";
+  fi;
+fi;
 
-## Flash vendor_boot (GPU per-level -2 undervolt table)
 ui_print " ";
-ui_print "Flashing vendor_boot (GPU UV -2 levels)...";
-VB_BLOCK=/dev/block/bootdevice/by-name/vendor_boot_a;
-if [ -b "$VB_BLOCK" ]; then
-  dd if=$home/vendor_boot.img of="$VB_BLOCK" 2>/dev/null;
-  sync;
-  ui_print "vendor_boot flashed OK.";
-else
-  ui_print "WARNING: vendor_boot_a not found, skipping.";
-fi
-
-## Install KSU modules
-ui_print " ";
-ui_print "Installing KSU modules...";
-mount /data >/dev/null 2>&1 || true;
-MODROOT=/data/adb/modules;
-if [ -d "$MODROOT" ] && [ -w "$MODROOT" ]; then
-  # 1) odin_tools
-  if [ -d "$home/odin_tools" ]; then
-    rm -rf $MODROOT/odin_tools;
-    cp -r $home/odin_tools $MODROOT/ 2>/dev/null;
-    chmod 755 $MODROOT/odin_tools/bin/* $MODROOT/odin_tools/*.sh 2>/dev/null;
-    touch $MODROOT/odin_tools/update 2>/dev/null;
-    ui_print "  [1/3] odin_tools (144Hz/触控工具) OK";
-  fi
-  # 2) sleep_saver_rf
-  if [ -d "$home/sleep_saver_rf" ]; then
-    rm -rf $MODROOT/sleep_saver_rf;
-    cp -r $home/sleep_saver_rf $MODROOT/ 2>/dev/null;
-    chmod 755 $MODROOT/sleep_saver_rf/*.sh $MODROOT/sleep_saver_rf/bin/* 2>/dev/null;
-    touch $MODROOT/sleep_saver_rf/update 2>/dev/null;
-    ui_print "  [2/3] sleep_saver_rf OK";
-  fi
-  # 4) gpu0805_dual (mirror self-bootstrap on first boot)
-  if [ -d "$home/gpu0805_dual" ]; then
-    rm -rf $MODROOT/gpu0805_dual;
-    cp -r $home/gpu0805_dual $MODROOT/ 2>/dev/null;
-    chmod 755 $MODROOT/gpu0805_dual/*.sh 2>/dev/null;
-    touch $MODROOT/gpu0805_dual/update 2>/dev/null;
-    ui_print "  [3/3] gpu0805_dual OK";
-    ui_print "      (首次开机自动构建 lib64 镜像 ~10-30s)";
-  fi
-  ui_print "Modules installed - reboot to load.";
-else
-  ui_print "WARNING: /data/adb/modules not writable -";
-  ui_print "install modules via KSU Manager instead.";
-fi
-ui_print " ";
-ui_print "All done. Author: ATK12";
+ui_print "All done. by atk12";
 ui_print " ";

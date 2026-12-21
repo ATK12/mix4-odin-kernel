@@ -1,0 +1,131 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Project Odin — Bento WebUI styles (Stage 3 Batch 1, #05)
+ *
+ * No external fonts, no images, no canvas, no filters/blur, no backdrop.
+ * All motion is lightweight CSS on transform and short UI micro-states
+ * (thumb position, tab/segment colour, status dot colour); nothing here
+ * animates layout, paint-heavy properties, or composites a blurred layer. */
+
+:root{
+  --bg:#f5f5f7; --card:#ffffff; --fg:#0b0b0d; --dim:#6e6e73;
+  --line:#e4e4e9; --acc:#0a84ff; --ok:#30d158; --warn:#ff9f0a; --bad:#ff453a;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#000000; --card:#161618; --fg:#f2f2f4; --dim:#8e8e93;
+    --line:#2c2c2e; --acc:#0a84ff; --ok:#30d158; --warn:#ff9f0a; --bad:#ff453a;
+  }
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg);
+  font-family:"MiSans",-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+  padding:14px 14px calc(24px + env(safe-area-inset-bottom));
+  font-size:15px; line-height:1.35;
+}
+main{max-width:520px;margin:0 auto}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.2px}
+.logo{width:20px;height:20px;fill:none;stroke:var(--acc);stroke-width:1.6;stroke-linejoin:round}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);transition:background .2s}
+.msg{flex:1;min-width:0;margin:0 8px;text-align:right;font-size:11.5px;color:var(--dim);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot.ok{background:var(--ok)}
+.dot.bad{background:var(--bad)}
+
+/* ---------- card ---------- */
+.card{
+  background:var(--card); border:1px solid var(--line);
+  border-radius:16px; padding:14px; margin-bottom:12px;
+}
+h2{font-size:12px;font-weight:600;color:var(--dim);margin:0 0 10px;letter-spacing:.4px}
+
+/* ---------- hero ---------- */
+.hero{padding:12px 14px 8px}
+.seg{
+  position:relative;display:flex;background:var(--bg);
+  border:1px solid var(--line);border-radius:999px;padding:3px;
+}
+.seg button{
+  flex:1;border:0;background:transparent;color:var(--dim);
+  font:inherit;font-weight:600;font-size:14px;padding:9px 0;
+  position:relative;z-index:1;cursor:pointer;transition:color .2s;
+}
+.seg button.on{color:#fff}
+.thumb{
+  position:absolute;top:3px;bottom:3px;left:3px;
+  width:calc((100% - 6px)/3);
+  background:var(--acc);border-radius:999px;
+  transition:transform .24s cubic-bezier(.32,.72,0,1);
+  will-change:transform;
+  pointer-events:none;
+}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin:12px 0 4px;padding:0;list-style:none}
+.quick li{display:flex;flex-direction:column;align-items:center;gap:2px}
+.quick i{font-style:normal;font-size:11px;color:var(--dim)}
+.quick b{font-size:13px;font-weight:600}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;gap:6px;margin:2px 0 12px}
+.tabs button{
+  flex:1;border:1px solid var(--line);background:var(--card);color:var(--dim);
+  border-radius:12px;padding:9px 0;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  transition:color .18s,border-color .18s;
+}
+.tabs button.on{color:var(--fg);border-color:var(--acc)}
+
+/* ---------- panels ---------- */
+.panel{display:none}
+.panel.on{display:block}
+
+/* ---------- definition lists ---------- */
+dl{margin:0}
+dl>div{display:flex;align-items:baseline;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+dl>div:last-child{border-bottom:0}
+dl>div::before{content:attr(data-l);color:var(--dim);font-size:13px}
+dd{margin:0;font-weight:600;font-size:14px;text-align:right}
+/* Universal state colours: must work on <dd> *and* on <b id="qTherm">. */
+.ok{color:var(--ok)}
+.warn{color:var(--warn)}
+.bad{color:var(--bad)}
+
+/* ---------- about ---------- */
+.about summary{
+  cursor:pointer;font-size:13px;font-weight:600;color:var(--dim);
+  list-style:none;padding:2px 0;
+}
+.about summary::-webkit-details-marker{display:none}
+.about summary::after{content:"›";float:right;transition:transform .2s}
+.about[open] summary::after{transform:rotate(90deg)}
+.about p{margin:10px 0 0;font-size:13px;color:var(--dim)}
+.credits{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--dim)}
+.credits li{margin:3px 0}
+.credits b{color:var(--fg);font-weight:600}
+.tiny{font-size:11.5px;opacity:.8}
+
+/* ---------- compact control pills ---------- */
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{
+  border:1px solid var(--line);background:transparent;color:var(--dim);
+  border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;
+  cursor:pointer;transition:color .18s,border-color .18s;
+}
+.pill.on{color:var(--fg);border-color:var(--acc)}
+.off{display:none}
+.card>.pill{margin:8px 6px 0 0}
+.ctl input{
+  border:1px solid var(--line);background:var(--bg);color:var(--fg);
+  border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;
+  width:52%;min-width:0;
+}
+
+@media (max-width:360px){
+  body{font-size:14px}
+  .quick b{font-size:12px}
+}
