@@ -4,7 +4,6 @@
 
 - 当前内核基线：`5.4.233-qgki-g9aeee7f5ec3e #151`（对应 Turn 529）
 - 旧版 MIUI 12.5（`5.4.86` / `v50`）仍保留在 git tag `v50-full-ATK12`，`config/v50susfs_prod.cfg` 也继续留在仓库里备查。
-- 署名：AK3 刷入界面署名 `atk12`（`by atk12`）。
 
 ---
 
@@ -70,7 +69,7 @@
 本版 Release 采用与旧版 `v50-full-ATK12` 相同的目录与附件组织方式：
 
 - `odin-base-src-5.4.233-151.tar.zst`（213 MiB，`sha256: 3b9b777799cae5406ad0a68ff5b020ce2769fb7752bbfc6a4c2e16e6f217a197`）— 完整可编译 `5.4.233` 内核源树快照（已排除 `out/`、缓存与本地备份，保留 `KernelSU/.git` 以满足 `Kbuild` 检查）
-- `Project_Odin_Kernel_MIX4_5.4.233_AK3_OSS.zip`（20 MiB，`sha256: cb254ecf1aab2fbd7750026272a3133fbcdad380c7ce394cb71411cf13913908`）— 公开版 AnyKernel3 刷机包（含 `#151` `Image` 与去除了专有 `etc/leica_lut/*.png` 的 `odin_unified_module.zip`，刷入署名 `atk12`）
+- `Project_Odin_Kernel_MIX4_5.4.233_AK3_OSS.zip`（20 MiB，`sha256: cb254ecf1aab2fbd7750026272a3133fbcdad380c7ce394cb71411cf13913908`）— 公开版 AnyKernel3 刷机包（含 `#151` `Image` 与去除了专有 `etc/leica_lut/*.png` 的 `odin_unified_module.zip`）
 - `odin-clang.tar.zst`（237 MiB）— 直接复用旧版 Release `v50-full-ATK12` 中的 clang 11.0.2 工具链包，不重复上传
 - `cur_boot.img`（可选）— 原厂 MIUI 14 `boot.img`（header v3），存在时工作流会顺带打包 `boot.img`
 - `odin_unified_module.zip`（可选）— 本地打好的完整统一模块包；不上传时工作流只打纯内核 AK3 包
